@@ -1,0 +1,21 @@
+# the built binary
+/digimb-digital-measurement-book
+/digimb-digital-measurement-book.exe
+
+# the book — this is somebody's record of work done and money owed, never commit it
+*-data.json
+*-data.json.tmp-*
+measurement-book.csv
+abstract.csv
+ra-quantities.csv
+trace.csv
+
+# scratch
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

@@ -1,0 +1,99 @@
+/* DigiMB — the few components the shared kit does not carry: the chain bar,
+   the measurement-line row, the page blocks and the trace table. Everything is
+   built from the kit's own tokens so light and dark both work without a second
+   set of colours. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: .98rem; }
+.panel p.hint, .panel .hint.block { font-size: .85rem; color: var(--ink-3); max-width: 76ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); background: var(--surface-2);
+  border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; padding: 12px 14px; }
+
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 700px) { .row3, .row2 { grid-template-columns: 1fr; } }
+
+/* The data file is an absolute path and can be long: it must never widen the
+   page. On a phone it moves into Items & work, where it is shown in full. */
+.topbar .tag#data-file { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .topbar .tag#data-file { display: none; } }
+#data-file-full { font-family: var(--mono); font-size: .76rem; word-break: break-all; }
+
+/* ---- the chain bar, above the tabs ---- */
+.chainbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+  margin: 22px 0 0; padding: 12px 16px; border-radius: var(--radius);
+  border: 1px solid var(--line); border-left: 3px solid var(--ink-3); background: var(--surface-2); }
+.chainbar[data-state="ok"] { border-left-color: var(--ok); }
+.chainbar[data-state="bad"] { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface-2)); }
+.chainstate { font-size: .9rem; font-weight: 600; color: var(--ink-2); }
+.chainbar[data-state="ok"] .chainstate { color: var(--ok); }
+.chainbar[data-state="bad"] .chainstate { color: var(--bad); }
+.chainmeta { display: flex; gap: 12px; align-items: baseline; font-size: .78rem; color: var(--ink-3); }
+.chainmeta code { font-family: var(--mono); font-size: .72rem; word-break: break-all; max-width: 44ch; }
+
+/* ---- the measurement form ---- */
+.dimrow { display: grid; grid-template-columns: 90px repeat(3, 1fr); gap: 12px; align-items: end; }
+@media (max-width: 700px) { .dimrow { grid-template-columns: 1fr 1fr; } }
+.dimrow .field[hidden] { display: none; }
+.formula { font-family: var(--mono); font-size: .8rem; color: var(--ink-3); margin: 4px 0 16px; }
+.asat { max-width: 340px; }
+
+/* ---- what was just written ---- */
+.written { margin-top: 18px; border: 1px solid color-mix(in srgb, var(--tool) 30%, var(--line));
+  background: color-mix(in srgb, var(--tool) 7%, var(--surface)); border-radius: var(--radius); padding: 16px 18px; }
+.written .k { font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
+.written .v { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tool-text); letter-spacing: -.02em; }
+.written .sub { font-size: .85rem; color: var(--ink-2); margin-top: 4px; }
+.written code { font-family: var(--mono); font-size: .72rem; color: var(--ink-3); word-break: break-all; }
+
+/* ---- pages ---- */
+.pageblock { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 16px; overflow: hidden; }
+.pagehead { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between;
+  padding: 11px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.pagehead .n { font-weight: 700; font-size: .95rem; }
+.pagehead .s { font-family: var(--mono); font-size: .72rem; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line-2); color: var(--ink-3); }
+.pagehead .s.sealed { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.pagehead .s.open { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.pageblock .tablewrap { padding: 0 6px 6px; }
+
+.tablewrap { overflow-x: auto; }
+.breakdown { width: 100%; }
+.breakdown td.mono, .breakdown th.mono { font-family: var(--mono); font-size: .82rem; }
+.breakdown tr.gone td { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.breakdown tr.gone td.why { text-decoration: none; font-style: italic; }
+.breakdown tr.deduct td.num { color: var(--bad); }
+.breakdown td.why { font-size: .78rem; color: var(--ink-3); max-width: 34ch; }
+.breakdown td.none { color: var(--warn); font-style: italic; }
+
+.kindtag { font-family: var(--mono); font-size: .7rem; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--line-2); color: var(--ink-3); white-space: nowrap; }
+.kindtag.deduction { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.kindtag.cancellation { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.kindtag.seal { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+
+.linkish { font: inherit; font-size: .82rem; cursor: pointer; background: none; border: none; padding: 0;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.linkish:hover { color: var(--ink); }
+
+/* ---- verification ---- */
+.vresult { border-radius: var(--radius); border: 1px solid var(--line); padding: 16px 18px; margin: 16px 0; }
+.vresult[data-ok="true"] { border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.vresult[data-ok="false"] { border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.vresult h3 { margin: 0 0 8px; font-size: 1rem; }
+.vresult[data-ok="true"] h3 { color: var(--ok); }
+.vresult[data-ok="false"] h3 { color: var(--bad); }
+.vresult ul { margin: 10px 0 0; padding-left: 18px; }
+.vresult li { font-size: .88rem; color: var(--ink-2); margin: 6px 0; }
+.vresult code { font-family: var(--mono); font-size: .74rem; word-break: break-all; }
+
+.note p:first-child { margin-top: 0; }
+.note p:last-child { margin-bottom: 0; }
+.note pre { margin: 10px 0 0; }

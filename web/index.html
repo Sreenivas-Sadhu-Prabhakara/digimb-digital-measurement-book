@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>DigiMB — Digital Measurement Book · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> DigiMB <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where this book is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Construction · India · PWD and CPWD contractors</p>
+    <h1>A measurement book that an auditor can follow</h1>
+    <p class="lede">Record <code>nos × L × B × D</code> against each item of the agreement. Nothing can be edited and nothing can be deleted — a mistake is answered by a later entry that supersedes it and says so. Quantities for the running-account bill are worked out again from the entries every time, never stored beside them, so every figure can be traced back to the entries that made it.</p>
+    <div class="who">
+      <span class="pill">PWD contractors, site engineers</span>
+      <span class="pill reg">CPWD / State PWD measurement book conventions</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="chainbar" id="chainbar">
+    <div class="chainstate" id="chain-state">Loading the book…</div>
+    <div class="chainmeta">
+      <span id="chain-records"></span>
+      <code id="chain-head" title="The book's fingerprint"></code>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="record" aria-pressed="true">Record a measurement</button>
+    <button type="button" data-tab="book" aria-pressed="false">The book</button>
+    <button type="button" data-tab="abstract" aria-pressed="false">Abstract</button>
+    <button type="button" data-tab="trace" aria-pressed="false">Trace a quantity</button>
+    <button type="button" data-tab="verify" aria-pressed="false">Verify the chain</button>
+    <button type="button" data-tab="setup" aria-pressed="false">Items &amp; work</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── record ───────── -->
+  <section class="card panel" id="panel-record">
+    <h2>Record a measurement</h2>
+    <p class="hint">Entries go on page <strong id="record-page">1</strong>, numbered from one without gaps. Once written, an entry cannot be changed or removed — you can only record a later entry that supersedes it.</p>
+
+    <p class="empty" id="record-no-items" hidden>No items yet. Put the agreement's schedule of quantities in first, under <strong>Items &amp; work</strong> — a measurement has to be against an item, and the item's unit decides which of nos, L, B and D the line takes.</p>
+
+    <form id="record-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="r-kind">This entry is a</label>
+          <select id="r-kind">
+            <option value="measurement">Measurement — adds quantity</option>
+            <option value="deduction">Deduction — takes quantity away</option>
+            <option value="cancellation">Cancellation — withdraws an earlier entry</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="r-item">Item of the agreement</label>
+          <select id="r-item"></select>
+        </div>
+      </div>
+
+      <div class="field" id="r-supersedes-field">
+        <label for="r-supersedes">Supersedes record no. <span class="hint">leave blank unless this entry corrects or withdraws an earlier one</span></label>
+        <div class="inp"><input type="text" id="r-supersedes" inputmode="numeric" placeholder="e.g. 4"></div>
+      </div>
+
+      <div class="dimrow" id="r-dims">
+        <div class="field">
+          <label for="r-nos">Nos</label>
+          <div class="inp"><input type="text" id="r-nos" inputmode="numeric" placeholder="1"></div>
+        </div>
+        <div class="field" data-dim="l">
+          <label for="r-l">L (m)</label>
+          <div class="inp"><input type="text" id="r-l" inputmode="decimal" placeholder="10.000"></div>
+        </div>
+        <div class="field" data-dim="b">
+          <label for="r-b">B (m)</label>
+          <div class="inp"><input type="text" id="r-b" inputmode="decimal" placeholder="1.200"></div>
+        </div>
+        <div class="field" data-dim="d">
+          <label for="r-d">D (m)</label>
+          <div class="inp"><input type="text" id="r-d" inputmode="decimal" placeholder="1.500"></div>
+        </div>
+      </div>
+      <p class="formula" id="r-formula"></p>
+
+      <div class="row2">
+        <div class="field">
+          <label for="r-location">Where on site <span class="hint">chainage, room, grid line — how a checker finds it</span></label>
+          <div class="inp"><input type="text" id="r-location" placeholder="Ch. 0 to 10, LHS"></div>
+        </div>
+        <div class="field">
+          <label for="r-measured-by">Measured by</label>
+          <div class="inp"><input type="text" id="r-measured-by" placeholder="JE (Works)"></div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="r-measured-on">Measured on site <span class="hint">the day the work was measured</span></label>
+          <div class="inp"><input type="date" id="r-measured-on"></div>
+        </div>
+        <div class="field">
+          <label>Written into the book <span class="hint">set by the tool, not by you</span></label>
+          <div class="inp"><input type="text" id="r-recorded-at" readonly></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="r-remark">Remark <span class="hint">required on a cancellation; say why</span></label>
+        <div class="inp"><input type="text" id="r-remark" placeholder="e.g. re-measured against the revised drawing"></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="r-submit">Write into the book — this cannot be edited</button>
+      </div>
+    </form>
+
+    <div id="record-last"></div>
+  </section>
+
+  <!-- ───────── the book ───────── -->
+  <section class="card panel" id="panel-book" hidden>
+    <h2>The book, page by page</h2>
+    <p class="hint">Every record as it was written, superseded entries included. A measurement book shows its corrections; it does not hide them.</p>
+    <p class="empty" id="book-empty" hidden>No measurements recorded. This book is empty — it is not a book of noughts.</p>
+    <div id="book-pages"></div>
+    <div class="btnrow">
+      <a class="btn ghost" id="dl-book" href="/api/measurement-book.csv" download>Export the book (CSV)</a>
+    </div>
+    <div class="note" id="layout-note"></div>
+  </section>
+
+  <!-- ───────── abstract ───────── -->
+  <section class="card panel" id="panel-abstract" hidden>
+    <h2>Abstract of quantities</h2>
+    <div class="field asat">
+      <label for="a-upto">Taken as at record no. <span class="hint">leave blank for the whole book; set it to reproduce a quantity already billed</span></label>
+      <div class="inp"><input type="text" id="a-upto" inputmode="numeric" placeholder="whole book"></div>
+    </div>
+    <p class="empty" id="abstract-empty" hidden>No items yet. Nothing can be abstracted until the schedule of quantities is in.</p>
+    <div class="tablewrap">
+      <table class="breakdown" id="abstract-table">
+        <thead>
+          <tr>
+            <th>Item</th><th>Description</th><th>Unit</th>
+            <th class="num">Measured</th><th class="num">Deducted</th>
+            <th class="num">Quantity</th><th class="num">For the bill</th><th>From</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="abstract-note"></p>
+    <div class="btnrow">
+      <a class="btn ghost" id="dl-abstract" href="/api/abstract.csv" download>Export the abstract (CSV)</a>
+      <a class="btn ghost" id="dl-ra" href="/api/ra-quantities.csv" download>Export quantities for an RA bill (CSV)</a>
+      <a class="btn ghost" id="dl-trace" href="/api/trace.csv" download>Export the full trace (CSV)</a>
+    </div>
+    <div class="note">
+      <p><strong>The running-account bill is a different tool, and this is a file, not a connection.</strong> DigiMB writes the quantities out; nothing here talks to any billing system, and nothing here prices anything. Open the exported file in the companion tool or in a spreadsheet:</p>
+      <pre id="rabill-link">RAbill — Running-Account Bill Generator</pre>
+    </div>
+  </section>
+
+  <!-- ───────── trace ───────── -->
+  <section class="card panel" id="panel-trace" hidden>
+    <h2>Which entries produce this quantity?</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="t-item">Item</label>
+        <select id="t-item"></select>
+      </div>
+      <div class="field">
+        <label for="t-upto">As at record no. <span class="hint">blank for the whole book</span></label>
+        <div class="inp"><input type="text" id="t-upto" inputmode="numeric" placeholder="whole book"></div>
+      </div>
+    </div>
+    <div id="trace-result"></div>
+  </section>
+
+  <!-- ───────── verify ───────── -->
+  <section class="card panel" id="panel-verify" hidden>
+    <h2>Verify the chain</h2>
+    <p class="hint">Every record holds a SHA-256 hash of the record before it and of its own contents. Verifying re-walks the whole chain and names the exact record where it breaks.</p>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="v-run">Re-walk the chain</button>
+    </div>
+    <div id="verify-result"></div>
+    <div class="note" id="verify-limit"></div>
+  </section>
+
+  <!-- ───────── setup ───────── -->
+  <section class="card panel" id="panel-setup" hidden>
+    <h2>Items &amp; work</h2>
+
+    <h3 class="sub">The work this book is for</h3>
+    <form id="work-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="w-name">Name of work</label>
+          <div class="inp"><input type="text" id="w-name" placeholder="Approach road, Ward 7"></div>
+        </div>
+        <div class="field">
+          <label for="w-agreement">Agreement no.</label>
+          <div class="inp"><input type="text" id="w-agreement" placeholder="EE/W7/2026-27/14"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="w-department">Department / division</label>
+          <div class="inp"><input type="text" id="w-department" placeholder="PWD (R&amp;B) Division II"></div>
+        </div>
+        <div class="field">
+          <label for="w-mb">Measurement book no.</label>
+          <div class="inp"><input type="text" id="w-mb" placeholder="MB-118"></div>
+        </div>
+        <div class="field">
+          <label for="w-recorded-by">Usually recorded by</label>
+          <div class="inp"><input type="text" id="w-recorded-by" placeholder="JE (Works)"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the heading</button></div>
+    </form>
+
+    <h3 class="sub">Schedule of quantities</h3>
+    <p class="hint">The items measurements are recorded against. An item's <strong>unit cannot be changed</strong> once anything has been measured against it — it is what every earlier entry meant — and an item with entries against it cannot be removed.</p>
+    <form id="item-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="i-code">Item code</label>
+          <div class="inp"><input type="text" id="i-code" placeholder="1.1"></div>
+        </div>
+        <div class="field">
+          <label for="i-desc">Description</label>
+          <div class="inp"><input type="text" id="i-desc" placeholder="Earthwork in excavation for foundation"></div>
+        </div>
+        <div class="field">
+          <label for="i-unit">Unit</label>
+          <select id="i-unit"></select>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Add the item</button></div>
+    </form>
+    <div class="tablewrap">
+      <table class="breakdown" id="items-table">
+        <thead><tr><th>Code</th><th>Description</th><th>Unit</th><th>Line</th><th>Measured</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="items-empty" hidden>No items yet.</p>
+
+    <h3 class="sub">Where this book is kept</h3>
+    <p class="hint">One JSON file, at <code id="data-file-full"></code>. It holds the work heading, the items and every record. It is written with owner-only permissions and written atomically. Back it up by copying that one file. Nothing leaves this machine: the interface is embedded in the binary, the tool binds to the loopback address, and it makes no outbound network call of any kind.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

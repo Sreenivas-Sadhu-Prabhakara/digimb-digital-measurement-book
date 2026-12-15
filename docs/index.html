@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>DigiMB — Digital Measurement Book · Open MSME</title>
+<meta name="description" content="A free, single-binary digital Measurement Book for PWD and CPWD contractors. Record nos × L × B × D per item, abstract bill quantities by replaying the entries, seal pages, and verify a SHA-256 hash chain that names the exact entry if anything has been changed. Append-only: no edit path, no delete path.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> DigiMB <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Construction · India · PWD and CPWD contractors</p>
+    <h1>A measurement book an auditor can follow</h1>
+    <p class="lede">Record <code>nos × L × B × D</code> against each item of the agreement. Nothing can be edited and nothing can be deleted — a mistake is answered by a later entry that supersedes it and says so on the page. Bill quantities are worked out again from the entries every time they are asked for, never stored beside them, so every figure traces back to the entries that made it.</p>
+    <div class="who">
+      <span class="pill">PWD contractors, site engineers</span>
+      <span class="pill reg">CPWD / State PWD measurement book conventions</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>The problem this is for</h2>
+    <p>A measurement book is where work becomes money. The quantity recorded on its pages is the quantity abstracted onto a running-account bill, and the figure the department pays against. Kept on paper it is slow to abstract, hard to reconcile, and — this is the part that costs contractors — easy for a checking officer to reject: an entry overwritten, a page out of order, a total that does not add up against the lines above it, a correction with nothing to say who made it or when.</p>
+    <p>Most spreadsheets make this worse rather than better, for one reason: a spreadsheet lets you change a figure that has already been billed, and leaves no trace that you did. The whole value of a measurement book is that it cannot be rewritten. A digital one is only worth having if it keeps that property.</p>
+
+    <h2>How this one is built</h2>
+
+    <h3>Append-only, properly</h3>
+    <p>There is no edit path and no delete path. Not in the interface, and not in the API behind it — the routing table has no <code>PUT</code>, no <code>PATCH</code> and no <code>DELETE</code> on anything in the book, and there is a test that tries all of them and requires each to be refused. The only two things that change the book are <strong>append an entry</strong> and <strong>seal a page</strong>.</p>
+    <p>Pages are numbered from one without gaps. Entries within a page are numbered from one without gaps, and a number is never reused. A page that has been sealed takes nothing more: an error found on a sealed page is corrected on a later page by a new entry that names the record it supersedes and says why. Both entries stay in the book, and the superseded one is shown struck through with the correction named beside it — because a measurement book shows its corrections rather than hiding them.</p>
+    <p>Three fields keep the timeline honest. <strong>Measured on</strong> is the day the work was measured on site, and it is the measurer's to state. <strong>Written into the book</strong> is the moment the entry was recorded, to the second, and it is set by the tool and not by the person typing. <strong>Supersedes</strong> names the record being replaced. An entry back-dated on site is visible as exactly that: an early measurement date beside a late recording time.</p>
+
+    <h3>Tamper-evident — the word is used because it is implemented</h3>
+    <p>Every record holds a <strong>SHA-256</strong> hash of the record before it and of its own contents. Change any field of any record in the data file and that record's hash no longer matches, and every record after it is orphaned. <strong>Verify the chain</strong> re-walks the whole book and reports the exact record — by sequence number, page and entry — where it breaks, in a sentence a person can read. Five classes are caught:</p>
+    <ul>
+      <li><strong>A field altered.</strong> A depth raised from 1.500 to 1.800 on a sealed page; a quantity edited without touching the dimensions that produced it; a date moved; an item code swapped so a quantity lands on a different item. Each is reported at the record it was done to.</li>
+      <li><strong>Records reordered, or a link rewritten.</strong> Reported as a broken link at the first record that no longer follows the one before it.</li>
+      <li><strong>A record taken out of the middle.</strong> The sequence numbers skip, and the chain breaks at the record that followed it.</li>
+      <li><strong>A sealed page that has grown or shrunk.</strong> A page seal records how many lines were on the page and what they totalled when it was closed. Verification re-derives both from the page and compares. Even a book whose every hash has been recomputed from scratch fails here if the pages no longer match their seals.</li>
+      <li><strong>Entry numbering on a page that skips or repeats.</strong></li>
+    </ul>
+    <p>Each of these is proved by a test that mutates a <em>serialised</em> record — the data file as it sits on disk — and requires the verification to name the right record and classify it correctly.</p>
+
+    <h3>What the chain cannot see, stated plainly</h3>
+    <p>A hash chain with no outside anchor cannot detect <strong>records removed from the end of the book</strong>, nor <strong>a whole book re-written from the first record</strong>. Both leave a chain that is internally consistent, and both would pass verification. There is a test in this repository that pins that hole open, so it cannot quietly be claimed shut.</p>
+    <p>What defends against them is an anchor kept <em>outside</em> this tool. The tool prints the book's fingerprint — the head hash — and the record count after every entry, every page seal, at startup, and at the top of every export. <strong>Note the fingerprint and the record count on the signed page, in the site diary, or in an e-mail to the engineer each time you seal a page.</strong> A fingerprint recorded elsewhere makes both attacks visible immediately, because a truncated or re-written book produces a different one.</p>
+    <p>There is no secret key in this tool, and adding one would not help: it would sit in the same file as the records, available to anyone who could edit them. The honest design is a chain plus an external anchor, and that is what this is.</p>
+
+    <h3>The abstract is replayed, never stored</h3>
+    <p>The question a checking officer asks a measurement book is <em>which entries produce this bill quantity?</em> A tool that stores an abstracted total alongside the entries has two answers to that question, and they drift. This one has one.</p>
+    <p>Every abstracted quantity is worked out again from the entries each time it is asked for. Nothing totalled is written to the data file. Every row carries the records that made it, and <strong>Trace a quantity</strong> shows them: the counted entries, the deducted entries, and the superseded entries with the record that replaced them named beside each. The same trace is in the CSV exports.</p>
+    <p>Because the abstract is a replay, it can be taken <em>as at any record in the book</em>. Set it to the record a bill was cut on and the quantities that were billed come back out, however many corrections have been recorded since. That is how a previous RA bill is reconciled against the book without anyone having to remember what it said.</p>
+
+    <h3>An item with no measurements is never a nought</h3>
+    <p>An item in the schedule of quantities that nothing has been measured against reads <strong>no measurements recorded</strong> — in the interface, and in every export, in those words. It is never a <code>0.000000</code> that an abstract silently totals. A nought is a measurement of nothing, which is a claim; the absence of a measurement is the absence of a claim, and the two must not look alike on a page that becomes a bill. A page with no entries cannot be sealed, for the same reason, and an empty book says so rather than showing a column of noughts.</p>
+
+    <h2>The arithmetic, and the precision</h2>
+    <p>No figure in this tool passes through a binary floating-point number at any point. A quantity here becomes money, and <code>0.1 + 0.2</code> must not be <code>0.30000000000000004</code> anywhere on that path.</p>
+    <table class="breakdown">
+      <thead><tr><th>Figure</th><th>Recorded as</th><th>Held as</th></tr></thead>
+      <tbody>
+        <tr><td>Dimensions (L, B, D)</td><td>metres to exactly <strong>3</strong> decimal places</td><td>whole millimetres, as an integer</td></tr>
+        <tr><td>Nos</td><td>a whole number, at least 1</td><td>an integer</td></tr>
+        <tr><td>Quantity</td><td>the item's unit to exactly <strong>6</strong> decimal places</td><td>whole millionths of the unit, as an integer</td></tr>
+        <tr><td>Quantity for a bill</td><td>the same figure to <strong>2</strong> places</td><td>derived for display; the exact figure is always shown beside it</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Three places for a dimension, not two</strong>, because a layer thickness is routinely 75 mm or 150 mm and two places cannot write either. A dimension typed to four places is <em>refused, not rounded</em>: 2.3456 m is a question — 2.346 or 2.345? — and this tool will not answer it on the measurer's behalf in a book that cannot afterwards be edited.</p>
+    <p><strong>A dimension of zero is refused.</strong> A zero length is a field somebody left at nought, not a measurement. Work that was not measured is recorded by not making an entry, and the abstract then reports it in words.</p>
+    <p><strong>Rounding happens once, and only for volumes.</strong> An area, a length and a count convert from millimetres to millionths of a unit exactly, with no rounding at all. A volume divides by a thousand on the way, and that one division rounds <strong>half-up away from zero</strong>, at the point the entry is written. Nothing rounds again after that: an abstract is the sum of the entry quantities exactly as they are printed in the book, so the total on the page and the total in the abstract agree to the last place. The two-place figure for a bill is a presentation of the exact one and never replaces it.</p>
+    <p>Each step is tested on its boundaries — a half rounding up, a hair below a half rounding down, the smallest half there is — and a line whose product would overflow 64-bit arithmetic is refused rather than silently wrapped to a plausible, wrong, smaller number.</p>
+
+    <h2>A worked example</h2>
+    <p>A small road and drain job. Item 1.1 is earthwork in excavation, measured in cubic metres.</p>
+    <pre>Page 1
+ entry 1  measurement  1.1   1 × 10.000 × 1.200 × 1.500   =  18.000000 cum   Ch. 0 to 10, LHS
+ entry 2  measurement  1.1   1 × 10.000 × 1.200 × 1.500   =  18.000000 cum   Ch. 10 to 20, LHS
+ entry 3  deduction    1.1   1 ×  2.000 × 1.200 × 0.500   =  -1.200000 cum   rock pocket at Ch. 22
+ entry 4  measurement  2.1   4 ×  1.500 × 1.500 × 0.300   =   2.700000 cum   footings F1 to F4
+ page seal — 4 entries, page total 37.500000
+
+Page 2
+ entry 1  measurement  3.1   2 × 18.000 × 0.900          =  32.400000 sqm   drain, both faces
+ entry 2  measurement  2.1   4 ×  1.500 × 1.500 × 0.250  =   2.250000 cum   supersedes record 4
+                                                                            "depth re-checked against drawing rev. B"
+
+Abstract (replayed from the entries)
+ 1.1  Earthwork in excavation     measured 36.000000  deducted 1.200000  =  34.800000 cum   34.80 for the bill
+ 2.1  Cement concrete 1:4:8                                                  2.250000 cum    2.25
+ 3.1  Cement plaster 12 mm                                                  32.400000 sqm   32.40
+ 5.1  RCC drain cover, precast                             no measurements recorded</pre>
+    <p>Item 2.1 reads 2.250000, not 4.950000. Entry 4 on page 1 is still in the book, still legible, and still shows 2.700000 — it is simply not counted, because record 7 superseded it. Trace item 2.1 and both entries come back, the superseded one marked <em>superseded by entry 2 on page 2 (record 7)</em>. Abstract the book as at the page seal instead and 2.700000 comes back, which is what the first bill was cut on.</p>
+    <p>Item 5.1 has nothing measured against it. It does not read 0.000000.</p>
+
+    <h2>Feeding a running-account bill</h2>
+    <p>DigiMB produces quantities. It does not price anything and it does not make a bill. There is a companion tool in this catalogue that does:</p>
+    <pre>RAbill — Running-Account Bill Generator
+  https://sreenivas-sadhu-prabhakara.github.io/rabill-running-account-bill-generator/</pre>
+    <p><strong>This is an export, not a connection.</strong> DigiMB writes a CSV — item code, description, unit, the exact quantity, the two-place quantity for a bill, and the record numbers behind each one — which you carry across and open. Nothing in DigiMB talks to RAbill or to any other system, now or later; it makes no outbound network call of any kind. Anything that reads like live integration is not what this is.</p>
+
+    <h2>The layout is this tool's own</h2>
+    <div class="note">
+      <p><strong>The page layout and the exports are DigiMB's own working layout. They are not a prescribed departmental form, and nothing in this tool reproduces one.</strong></p>
+      <p>The Measurement Book is a real departmental record. For Central Public Works Department works its form, its custody and the rules for recording in it are prescribed by the <strong>CPWD Works Manual</strong>; for a State Public Works Department work they are prescribed by that State's own PWD manual or code, and the two do not agree in every particular. We could not source a current prescribed field layout to build against, so we did not guess one — the columns here are the fields a measurement needs in order to be checkable, in the order a page reads.</p>
+      <p><strong>Check these columns against your own division's current requirement before an export goes in front of a checking officer or an auditor.</strong> The layout lives in exactly one file in this repository — <code>internal/mb/export.go</code> — so there is one place to change it. The same sentence appears at the top of every CSV the tool writes and in the interface, so a file that gets e-mailed on still says what it is and what it is not.</p>
+      <p>This tool quotes no clause number, no form number and no retention period, because we could not attribute any with confidence. It does not make anyone compliant, and it is not a filing system: it records measurements, and what a department will accept is the department's to say.</p>
+    </div>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o digimb .
+./digimb
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./digimb -addr 127.0.0.1:8299 -data ~/mb-118.json
+
+# the checks
+gofmt -l .
+go vet ./...
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <ol class="steps">
+      <li>Under <strong>Items &amp; work</strong>, type the heading — name of work, agreement number, division, MB number — and then the agreement's schedule of quantities: a code, a description and a unit for each item.</li>
+      <li>Under <strong>Record a measurement</strong>, record the lines. The form shows only the dimension boxes the item's unit uses, and the formula it is using, above the button.</li>
+      <li>When a page is full, seal it from <strong>The book</strong>, and note the fingerprint it prints.</li>
+      <li>Abstract, trace and export from <strong>Abstract</strong>. Verify the chain whenever you want to, and before you hand anything over.</li>
+    </ol>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds the work heading, the items and every record. It is written with owner-only permissions and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file.</p>
+    <p>That file <em>is</em> the book, and anyone who can write to it can edit a record by hand. That is what the chain is for: the edit is reported, naming the entry. A book that does not verify still opens — refusing to open it would hide the evidence rather than show it — and the tool says so on the command line and at the top of every screen until it is dealt with.</p>
+    <p>Nothing leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any department or billing system.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>nos × L × B × D</h3>
+        <p>Four units — cubic metre, square metre, running metre and number — each taking exactly the dimensions it needs. A depth typed against an area item is refused, not ignored. An item's unit is frozen the moment it is first measured.</p>
+      </div>
+      <div class="feat">
+        <h3>No edit, no delete</h3>
+        <p>Gap-free page and entry numbering, never reused. A sealed page takes nothing more. A correction is a new entry that names what it supersedes; both stay in the book.</p>
+      </div>
+      <div class="feat">
+        <h3>A real hash chain</h3>
+        <p>SHA-256 over the previous hash and the record's own content, with a verify operation that names the exact entry where it breaks — and tells you, every time, what it cannot see.</p>
+      </div>
+      <div class="feat">
+        <h3>Page seals that attest</h3>
+        <p>Sealing a page records its line count and its total as recorded. Verification re-derives both, so a sealed page that has drifted from its own seal is reported even if every hash was recomputed.</p>
+      </div>
+      <div class="feat">
+        <h3>Abstract by replay</h3>
+        <p>Never stored. Taken as at any record in the book, so a quantity already billed can be reproduced exactly, months later, after any number of corrections.</p>
+      </div>
+      <div class="feat">
+        <h3>Trace every figure</h3>
+        <p>Which entries produce this quantity — counted, deducted and superseded, with the record that replaced each one named. On screen and in CSV.</p>
+      </div>
+      <div class="feat">
+        <h3>Exact decimals throughout</h3>
+        <p>Integer millimetres and integer millionths of a unit. One stated rounding, half-up, in one place. No binary float anywhere on the path from a tape measure to a bill.</p>
+      </div>
+      <div class="feat">
+        <h3>Nothing leaves the machine</h3>
+        <p>One binary, loopback only, one JSON file at 0600. No telemetry, no portal, no account. The exports are files you carry, not connections.</p>
+      </div>
+    </div>
+
+    <h2>Scope — what it does not do</h2>
+    <ul>
+      <li><strong>It does not price anything.</strong> No rates, no amounts, no bill. Quantities only.</li>
+      <li><strong>It is not connected to anything.</strong> Not to a department system, not to RAbill, not to a portal. The exports are files.</li>
+      <li><strong>It does not reproduce a prescribed form</strong>, and says so on every screen and in every export.</li>
+      <li><strong>It does not hold signatures or approvals.</strong> Recording that a checking officer has test-checked a page is a different thing from the page being sealed, and this tool does not claim to do it. The seal records that the contractor closed the page, and when.</li>
+      <li><strong>It does not record weight items.</strong> Steel by weight comes off a bar bending schedule — see RebarCalc in this catalogue — and this book records the four dimensional units.</li>
+      <li><strong>It is not a document vault.</strong> No drawings, no photographs, no scans.</li>
+      <li><strong>It cannot make anyone compliant.</strong> It records measurements. What your division will accept is your division's to say.</li>
+    </ul>
+
+    <h2>Part of Open MSME</h2>
+    <p>Open MSME is a catalogue of small, free, single-purpose tools for micro and small businesses in India and the Philippines. Every one of them runs on the owner's own machine, keeps its data in a file the owner controls, and makes no outbound network call. MIT licensed.</p>
+    <pre>All tools   https://sreenivas-sadhu-prabhakara.github.io/openmsme/
+This tool   https://github.com/Sreenivas-Sadhu-Prabhakara/digimb-digital-measurement-book</pre>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
